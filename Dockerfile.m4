@@ -1,6 +1,6 @@
 m4_changequote([[, ]])
 
-FROM repo.stratebi.com/lincebi/biserver:9.3.0.10-stb2-1
+FROM repo.stratebi.com/lincebi/biserver:9.3.0.10-stb3-1
 
 ARG REPO_RAW_LINCEBI_URL="https://repo.stratebi.com/repository/lincebi-raw"
 ARG REPO_MAVEN_LINCEBI_URL="https://repo.stratebi.com/repository/lincebi-mvn"
@@ -36,6 +36,19 @@ RUN <<-EOF
 	printf '%s  %s' "${DSP_CHECKSUM:?}" ./dynamic-schema-processor-*.jar | sha256sum -c
 	find "${BISERVER_PRIV_INITD:?}"/30_dsp/ -type d -not -perm 0775 -exec chmod -c 0775 '{}' '+'
 	find "${BISERVER_PRIV_INITD:?}"/30_dsp/ -type f -not -perm 0664 -exec chmod -c 0664 '{}' '+'
+EOF
+
+# Add Mondrian extensions layer
+ARG MONDRIAN_EXTENSIONS_VERSION="1.0.0"
+ARG MONDRIAN_EXTENSIONS_URL="${REPO_MAVEN_LINCEBI_URL}/com/stratebi/lincebi/mondrian-extensions/${MONDRIAN_EXTENSIONS_VERSION}/mondrian-extensions-${MONDRIAN_EXTENSIONS_VERSION}.jar"
+ARG MONDRIAN_EXTENSIONS_CHECKSUM="28e845d8163277a6fa1aff182237d127307bfe31a5ca4b4ff2b340f41c999412"
+RUN <<-EOF
+	mkdir -p "${BISERVER_PRIV_INITD:?}"/31_mondrian-extensions/tomcat/webapps/"${WEBAPP_PENTAHO_DIRNAME}"/WEB-INF/lib/
+	cd "${BISERVER_PRIV_INITD:?}"/31_mondrian-extensions/tomcat/webapps/"${WEBAPP_PENTAHO_DIRNAME}"/WEB-INF/lib/
+	curl -LO "${MONDRIAN_EXTENSIONS_URL:?}"
+	printf '%s  %s' "${MONDRIAN_EXTENSIONS_CHECKSUM:?}" ./mondrian-extensions-*.jar | sha256sum -c
+	find "${BISERVER_PRIV_INITD:?}"/31_mondrian-extensions/ -type d -not -perm 0775 -exec chmod -c 0775 '{}' '+'
+	find "${BISERVER_PRIV_INITD:?}"/31_mondrian-extensions/ -type f -not -perm 0664 -exec chmod -c 0664 '{}' '+'
 EOF
 
 # Add catalan language pack layer
